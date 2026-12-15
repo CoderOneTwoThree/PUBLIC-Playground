@@ -49,6 +49,7 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(30px,7vw,46px);lin
 .follow [hidden]{display:none}
 .follow button,.follow select{font:500 13px var(--body);color:var(--ink);background:var(--land);border:1px solid var(--rule);border-radius:4px;padding:6px 9px}
 .follow button{cursor:pointer}
+.follow button.snd[aria-pressed="true"]{border-color:var(--ochre);color:var(--ochre)}
 .follow button.go{background:var(--ink);color:var(--ground);border-color:var(--ink);font-weight:600}
 .follow button:focus-visible,.follow select:focus-visible{outline:2px solid var(--ochre);outline-offset:2px}
 .follow label,#fstat{color:var(--muted)}
@@ -70,6 +71,24 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(30px,7vw,46px);lin
 .field i{position:absolute;right:0;bottom:0;height:var(--pitch);background:var(--ground)}
 [data-army="cw"]{--c:var(--stone)} [data-army="de"]{--c:var(--slate)} [data-army="be"]{--c:var(--ochre)} [data-army="fr"]{--c:var(--blue)} [data-army="all"]{--c:var(--front)}
 
+.years{display:flex;gap:3px;align-items:center}
+.years i{width:18px;height:4px;background:var(--rule);display:block}
+.years i.y{background:var(--front)}
+.years span{font-size:11px;color:var(--muted);margin-left:6px;font-variant-numeric:tabular-nums}
+.facts{display:grid;grid-template-columns:1fr;gap:10px;margin:4px 0;padding:0;list-style:none}
+.facts li{display:grid;grid-template-columns:minmax(96px,34%) 1fr;gap:12px;align-items:baseline;border-top:1px solid var(--rule);padding-top:8px;font-size:14.5px}
+.facts b{font-family:var(--display);font-weight:600;font-size:21px;line-height:1.15;font-variant-numeric:tabular-nums}
+figure{margin:6px 0 2px;display:flex;flex-direction:column;gap:6px}
+figure img,figure video{display:block;width:100%;height:auto;background:#0b0d0e;border:1px solid var(--rule)}
+figure img{filter:saturate(.9) contrast(1.03)}
+figcaption{font-size:13px;color:var(--ink)}
+figcaption span{color:var(--muted);display:block;font-size:11.5px}
+blockquote{margin:6px 0;padding:2px 0 2px 14px;border-left:3px solid var(--front);font-family:var(--display);font-weight:500;font-size:20px;line-height:1.35;white-space:pre-line;max-width:34ch}
+blockquote cite{display:block;font:400 12.5px var(--body);color:var(--muted);margin-top:8px;white-space:normal}
+.listen{border:1px solid var(--rule);padding:12px;display:flex;flex-direction:column;gap:8px;background:#1b1f20}
+.listen h3{font:600 15px var(--body)}
+.listen audio{width:100%;height:36px}
+.listen p{font-size:13px;color:var(--muted)}
 .sums{display:flex;flex-direction:column;gap:14px;margin-top:4px}
 .sum{border-top:1px dotted var(--rule);padding-top:12px}
 .sum .num{font-size:34px;--c:var(--ink)}
@@ -102,7 +121,7 @@ svg .mk.on circle.d{fill-opacity:.8}
 <header class="top">
   <p class="eyebrow" id="eyebrow">E40 and A16 · Beernem to Calais</p>
   <h1>The front beside the road to Calais</h1>
-  <p class="stand">The road ahead of you runs along the northern end of the Western Front. Scroll as you travel and the map follows, or press Follow along and it keeps pace with you. <b>Every dot on this page is one person who died.</b></p>
+  <p class="stand">The road ahead of you runs along the northern end of the Western Front. Scroll as you travel and the map follows, or press Follow along and it keeps pace with you. Turn the sound on if you can. <b>Every dot on this page is one person who died.</b></p>
 </header>
 
 <div class="layout">
@@ -121,6 +140,7 @@ svg .mk.on circle.d{fill-opacity:.8}
       <span>Circle area shows the number of dead</span>
     </div>
     <div class="follow" id="follow">
+      <button class="snd" id="sbtn" type="button" aria-pressed="false">Sound off</button>
       <button class="go" id="fbtn" type="button">Follow along as you drive</button>
       <div id="fsetup" hidden>
         <label for="fplace">I am near</label><select id="fplace"></select>
@@ -156,59 +176,114 @@ var BORDER_NL=[[51.37,3.37],[51.31,3.38],[51.27,3.42],[51.25,3.52],[51.28,3.7]];
 var TOWNS=[["Bruges",51.209,3.224,6,4],["Ostend",51.225,2.915,6,-5],["Nieuwpoort",51.13,2.75,-6,-7,"end"],["Veurne",51.072,2.662,-4,14,"end"],["Diksmuide",51.033,2.864,7,4],["Ypres",50.851,2.886,-8,4,"end"],["Passendale",50.900,3.020,7,4],["Roeselare",50.946,3.123,7,4],["Poperinge",50.855,2.726,-7,4,"end"],["Dunkirk",51.034,2.377,0,14,"middle"],["Gravelines",50.986,2.126,0,14,"middle"],["Calais",50.951,1.858,0,16,"middle"]];
 
 /* ---------- stops ---------- */
+var MEDIA={
+ chateauwood:["Australian gunners cross Château Wood, near Hooge, on a duckboard track, 29 October 1917.","Frank Hurley, public domain"],
+ aerial:["The village of Passendale from the air, before the battle and after it.","British official photograph, 1917, public domain"],
+ stretcher:["Seven men carry one wounded soldier through knee-deep mud near Boezinge, 1 August 1917.","John Warwick Brooke, public domain"],
+ wiremud:["Mud and wire on the Canadian front at Passchendaele, November 1917.","William Rider-Rider, public domain"],
+ gassed:["British soldiers blinded by gas wait at a dressing station near Béthune, 10 April 1918, during the German spring offensive in Flanders.","Thomas Aitken, public domain"],
+ masks:["Australian infantry wearing gas masks in the Ypres sector, 27 September 1917.","Frank Hurley, public domain"],
+ meninroad:["Wounded men at the side of the Menin Road, 20 September 1917.","Frank Hurley, public domain"],
+ kollwitz:["The Grieving Parents by Käthe Kollwitz, at Vladslo. The faces are her own and her husband's.","Photo: Craftnighter, CC BY 3.0"],
+ tynecot:["Tyne Cot at dusk.","Photo: Redvers, public domain"],
+ langemark:["Langemark German war cemetery.","Photo: BigBlobfish, CC0"],
+ massgrave:["The marker of the mass grave at Langemark.","Photo: Nancy W. Beach, CC BY-SA 4.0"],
+ dunkirk:["A wool warehouse in Dunkirk after the bombardment of 2 and 3 September 1917, photographed in colour.","Autochrome by Paul Castelnau, public domain"],
+ dodengang:["The Dodengang at Diksmuide today. The sandbags were recast in concrete after the war.","Photo: Donarreiskoffer, CC BY-SA 4.0"],
+ wire:["The electric fence on the border between occupied Belgium and the neutral Netherlands.","Photographer unknown, 1915 to 1918, public domain"],
+ menin:["The Menin Gate, Ypres.","Photo: Marc Ryckaert, CC BY-SA 4.0"],
+ zeebrugge:["The blockships sunk in the canal mouth at Zeebrugge, photographed from the air after the raid, April 1918.","Royal Naval Air Service, public domain"],
+ clc:["Men of the Chinese Labour Corps at Boulogne, 12 August 1917.","Ernest Brooks, public domain"]
+};
 var STOPS=[
- {id:"now",anchor:[51.135,3.335],view:[51.03,2.58,1.85],title:"Occupied Flanders",
-  body:["From October 1914 to October 1918 the stretch of road you are on lay behind German lines. The fighting was about 45 km ahead of you, and it stayed there for four years.","Around 600,000 people died on Belgian soil in that time. Most of them died in the narrow strip of West Flanders you are about to pass."],sites:[]},
- {id:"bruges",anchor:[51.160,3.20],view:[51.24,3.2,0.55],title:"Bruges and Zeebrugge",
-  body:["Bruges was a German submarine base, joined to the sea at Zeebrugge by a canal. On the night of 23 April 1918 the Royal Navy tried to block the canal mouth with sunken ships. The raid lasted about an hour."],
-  sites:[{name:"The Zeebrugge raid",lat:51.335,lon:3.20,n:227,army:"cw",who:"British sailors and marines killed in one night"}]},
- {id:"vladslo",anchor:[51.160,2.96],view:[51.08,2.98,0.55],title:"Vladslo",
-  body:["Germany was given little land for its dead. In the 1950s the graves from hundreds of small burial grounds across Flanders were gathered into four cemeteries. Two of them lie south of this stretch of road."],
+ {id:"now",anchor:[51.135,3.335],view:[51.03,2.58,1.85],title:"Occupied Flanders",years:[1914,1915,1916,1917,1918],snd:{w:.35,m:.9},lines:["fence"],
+  body:["From October 1914 to October 1918 the stretch of road you are on lay behind German lines. The fighting was about 45 km ahead of you, and it stayed there for four years.","Around 600,000 people died on Belgian soil in that time. Most of them died in the narrow strip of West Flanders you are about to pass.","Behind the front, Belgium was a country under military rule. To stop people escaping to the neutral Netherlands, the German army built an electric fence along the whole border. It ran to the sea 25 km north of you."],
+  facts:[["5,500","Belgian civilians shot by the invading army in August and September 1914"],["Over 1 million","Belgians fled to the Netherlands in the autumn of 1914"],["120,000","Belgian men deported to work in Germany or behind the front"],["2,000 volts","ran through the border fence. Hundreds died on it, and some estimates run into the thousands"]],
+  figs:["wire"],
+  audio:{src:"tipperary",title:"What 1914 sounded like",cap:"“It’s a Long, Long Way to Tipperary”, sung by John McCormack and recorded on 23 November 1914. British soldiers sang it as they landed in France that August. Library of Congress, public domain."},
+  sites:[]},
+ {id:"bruges",anchor:[51.160,3.20],view:[51.24,3.2,0.55],title:"Bruges and Zeebrugge",years:[1916,1918],snd:{s:.6,m:.7,g:.1},lines:["fence"],
+  body:["Bruges was a German submarine base, joined to the sea at Zeebrugge by a canal. Submarines from the Flanders flotilla sank more than 2,500 Allied and neutral ships.","On the night of 23 April 1918 the Royal Navy tried to block the canal mouth with three old cruisers filled with concrete. The raid lasted about an hour. Eight Victoria Crosses were awarded for it. German submarines were using the canal again within days.","Bruges is also where Captain Charles Fryatt died. He was a ferry master who had tried to ram a submarine that attacked his ship. Captured in 1916, he was tried as a civilian combatant and shot on 27 July."],
+  figs:["zeebrugge"],
+  sites:[{name:"The Zeebrugge raid",lat:51.335,lon:3.20,n:227,army:"cw",who:"British sailors and marines killed in one night, with 356 wounded"}]},
+ {id:"vladslo",anchor:[51.160,2.96],view:[51.08,2.98,0.55],title:"Vladslo",years:[1914],snd:{w:.45,m:1},
+  body:["Germany was given little land for its dead. In the 1950s the graves from hundreds of small burial grounds across Flanders were gathered into four cemeteries. Two of them lie south of this stretch of road.","Peter Kollwitz volunteered in August 1914. He was under age, and his mother, the artist Käthe Kollwitz, persuaded his father to sign the consent. He was killed on the night of 23 October near Diksmuide, within days of reaching the front. He was 18.","She began a memorial to him that winter and finished it in 1932: a mother and a father on their knees, each alone. They kneel now at the edge of the field where he lies with 25,643 others."],
+  figs:["kollwitz"],
   sites:[
-   {name:"Vladslo German war cemetery",lat:51.070,lon:2.930,n:25644,army:"de",who:"German soldiers",note:"Flat grey stones, twenty names to a stone. One of the names is Peter Kollwitz, a volunteer killed in October 1914 at the age of 18. His mother, the artist Käthe Kollwitz, worked for 18 years on the two kneeling figures that face the graves, The Grieving Parents."},
+   {name:"Vladslo German war cemetery",lat:51.070,lon:2.930,n:25644,army:"de",who:"German soldiers",note:"Flat grey stones, twenty names to a stone."},
    {name:"Hooglede German war cemetery",lat:50.983,lon:3.094,n:8247,army:"de",who:"German soldiers"}]},
- {id:"yser",anchor:[51.118,2.770],view:[51.09,2.79,0.36],title:"You cross the front line",
-  body:["In late October 1914 the Belgian army, pushed back to the last corner of its country, opened the sea locks at Nieuwpoort and let the North Sea flood the plain of the Yser. The water stopped the German advance.","The front settled along a railway embankment and did not move for four years. Your road crosses the river, the flooded ground and the embankment in under two minutes.","Thirteen kilometres upstream at Diksmuide, Belgian soldiers held the Dodengang, the Trench of Death, with German positions a few dozen metres away."],
+ {id:"yser",anchor:[51.118,2.770],view:[51.09,2.79,0.36],title:"You cross the front line",years:[1914,1915,1916,1917,1918],snd:{s:.55,g:.3,m:.6},
+  body:["In October 1914 the Belgian army, pushed back to the last corner of its country, made a stand on the river Yser. After ten days it was close to breaking.","A lock-keeper, Karel Cogge, and a boatman, Hendrik Geeraert, showed the army how to work the sea locks at Nieuwpoort. On the nights of high tide at the end of October they let the North Sea into the fields. The water rose around the German infantry and they pulled back.","The front settled along a railway embankment and did not move for four years. Your road crosses the river, the flooded ground and the embankment in under two minutes.","Thirteen kilometres upstream at Diksmuide, Belgian soldiers held the Dodengang, the Trench of Death, with a German bunker a few dozen metres from its end."],
+  facts:[["4 years","the Belgian army held this line, from October 1914 to September 1918"],["10 July 1917","German artillery cut off two British battalions on the far bank at Nieuwpoort. Of about 1,200 men, some 70 swam back"],["Under 2 minutes","to drive across what neither army could cross"]],
+  figs:["dodengang"],
   sites:[
    {name:"Battle of the Yser, 16 to 31 October 1914",lat:51.085,lon:2.815,n:3500,approx:"About 3,500",army:"be",who:"Belgian soldiers killed in two weeks, with some 15,000 wounded"},
    {name:"Ramskapelle Road Military Cemetery",lat:51.127,lon:2.765,n:841,army:"cw",who:"British and Commonwealth graves"},
    {name:"Nieuwpoort Memorial",lat:51.136,lon:2.757,n:547,army:"cw",who:"British names with no known grave"}]},
- {id:"ypres",anchor:[51.095,2.715],view:[50.95,2.88,0.8],title:"Ypres and the missing",
-  body:["Thirty kilometres to your left the line bulged around the town of Ypres. British and Commonwealth armies held this salient for four years, overlooked from three sides.","The shelling was so heavy that tens of thousands of the dead were never found, or could not be identified when they were. Their names are carved on walls."],
+ {id:"ypres",anchor:[51.105,2.74],view:[50.95,2.88,0.8],title:"Ypres and the missing",years:[1914,1915,1916,1917,1918],snd:{g:.3,m:.8},
+  body:["Thirty kilometres to your left the line bulged around the town of Ypres. British and Commonwealth armies held this salient for four years, overlooked from three sides. Every man and every shell that reached it went through the town.","In the first battle, in the autumn of 1914, Britain's small professional army suffered 58,000 casualties in a month and largely ceased to exist. By 1918 not one building in Ypres was whole. Winston Churchill wanted the ruins kept as they were: “A more sacred place for the British race does not exist in all the world.” The people of Ypres rebuilt it instead, stone by stone. The Cloth Hall was finished in 1967.","The shelling was so heavy that tens of thousands of the dead were never found, or could not be identified when they were. Their names are carved on walls."],
+  quote:["Here are recorded names of officers and men who fell in Ypres Salient, but to whom the fortune of war denied the known and honoured burial given to their comrades in death.","Inscription on the Menin Gate"],
+  figs:["menin"],
+  audio:{src:"lastpost",title:"The Last Post",cap:"Buglers of the Ypres fire brigade have sounded it under the Menin Gate at eight o'clock every evening since 1928, apart from the years of German occupation in the Second World War. This is a British Army recording from a 78 rpm record (EMI, via the Internet Archive)."},
   sites:[
-   {name:"Menin Gate, Ypres",lat:50.852,lon:2.891,n:54000,approx:"More than 54,000",army:"cw",who:"names of men with no known grave",note:"These are the missing of the Salient up to 15 August 1917. The Last Post has been sounded under the arch at eight o'clock every evening since 1928, apart from the years of German occupation in the Second World War."},
-   {name:"Tyne Cot Memorial",lat:50.888,lon:3.004,n:34997,army:"cw",who:"more names of the missing",note:"The Menin Gate was not large enough. The names of the missing from 16 August 1917 onwards are on the wall here."},
+   {name:"Menin Gate, Ypres",lat:50.852,lon:2.891,n:54000,approx:"More than 54,000",army:"cw",who:"names of men with no known grave",note:"These are the missing of the Salient up to 15 August 1917. When the gate was finished in 1927 it turned out to be too small."},
+   {name:"Tyne Cot Memorial",lat:50.888,lon:3.004,n:34997,army:"cw",who:"more names of the missing",note:"The names of the missing from 16 August 1917 onwards are on the wall here."},
    {name:"Saint-Charles de Potyze",lat:50.861,lon:2.920,n:4200,approx:"About 4,200",army:"fr",who:"French soldiers, some 600 of them in a shared ossuary"}]},
- {id:"pass",anchor:[51.085,2.69],view:[50.95,2.88,0.8],title:"Passchendaele",
-  body:["Between 31 July and 10 November 1917 the British army advanced about eight kilometres through mud to the ruins of the village of Passendale. Estimates differ, but the two sides together suffered close to half a million casualties.","Five months later the ground was given up in three days."],
+ {id:"gas",anchor:[51.095,2.715],view:[50.92,2.90,0.5],title:"Gas",years:[1915,1917],snd:{w:.7,g:.2,m:.5},
+  body:["At five in the afternoon on 22 April 1915, north of Ypres, German engineers opened 5,730 cylinders of chlorine along six kilometres of front. A green-yellow cloud drifted onto French Algerian and Breton troops. Those who could run ran. Many drowned on dry land, their lungs filling with fluid.","The Canadian division next to them held the gap for three days, some breathing through cloths soaked in urine. More than 6,000 Canadians were killed, wounded or captured, and 2,000 died.","Three months later at Hooge, two kilometres east of Ypres, the German army used flamethrowers against the British for the first time. In July 1917, again at Ypres, it fired the first mustard gas shells. The French still call mustard gas ypérite."],
+  facts:[["168 tonnes","of chlorine released in about ten minutes on 22 April 1915"],["12 July 1917","first use of mustard gas, which burns skin, eyes and lungs and lingers in the soil for days"]],
+  figs:["gassed","masks"],
   sites:[
-   {name:"Tyne Cot Cemetery",lat:50.886,lon:2.998,n:11961,army:"cw",who:"graves, the largest Commonwealth war cemetery in the world",
+   {name:"Canadian memorial, Sint-Juliaan",lat:50.899,lon:2.940,n:2000,approx:"2,000",army:"cw",who:"Canadians killed in the first gas attacks, 22 to 24 April 1915",note:"The figure of a soldier with bowed head and reversed rifle, known as the Brooding Soldier, stands where they held the line."},
+   {name:"Hooge Crater Cemetery",lat:50.846,lon:2.943,n:5923,army:"cw",who:"graves, more than 3,500 of them unidentified"}]},
+ {id:"pass",anchor:[51.085,2.69],view:[50.92,2.92,0.6],title:"Passchendaele",years:[1917],snd:{r:1,g:1,m:.35},lines:["f17"],
+  body:["On 7 June 1917 the British army set off 19 mines under the Messines ridge south of Ypres. The blast was reported heard in London. It was the opening move of a plan to break out of the Salient and reach the submarine bases on the coast, the ones you passed half an hour ago.","The main attack began on 31 July. It started to rain that afternoon. The bombardment had destroyed the drainage of a reclaimed marsh, and the battlefield became a swamp in which men, mules and guns sank. Wounded soldiers who slipped off the duckboards drowned in shell holes.","It ended on 10 November, when Canadian troops took the brick-coloured stain that had been the village of Passendale. The army had advanced about eight kilometres. Five months later it gave the ground up in three days."],
+  facts:[["4.25 million","shells fired by 3,000 British guns in the two weeks before the attack"],["About 8 km","gained in 100 days"],["Close to 500,000","casualties on the two sides together. Estimates differ widely"],["About 845","New Zealanders killed in a few hours on 12 October 1917, the worst day in the country's history"],["15,654","Canadian casualties in taking the village itself. Their commander had predicted 16,000"]],
+  quote:["From the darkness on all sides came the groans and wails of wounded men; faint, long, sobbing moans of agony, and despairing shrieks.","Lieutenant Edwin Vaughan, diary, 27 August 1917"],
+  quote2:["I died in hell—\n(They called it Passchendaele).","Siegfried Sassoon, “Memorial Tablet”, 1918"],
+  figs:["chateauwood","stretcher","aerial","wiremud","meninroad"],
+  sites:[
+   {name:"Tyne Cot Cemetery",lat:50.886,lon:2.998,n:11961,army:"cw",who:"graves, the largest Commonwealth war cemetery in the world",fig:"tynecot",
     parts:[{n:3588,cap:"3,588 graves with a name"},{n:8373,cap:"8,373 graves marked “A Soldier of the Great War, Known unto God”",dim:true}]},
    {name:"Poelkapelle British Cemetery",lat:50.920,lon:2.972,n:7479,army:"cw",who:"graves",
     parts:[{n:1249,cap:"1,249 graves with a name"},{n:6230,cap:"6,230 unidentified",dim:true}]},
    {name:"Lijssenthoek Military Cemetery",lat:50.829,lon:2.701,n:10784,army:"cw",who:"graves beside the field hospitals behind the line",note:"These men reached a hospital and died there. One grave is a nurse, Nellie Spindler, killed by a shell in August 1917."},
-   {name:"Essex Farm Cemetery",lat:50.871,lon:2.873,n:1204,army:"cw",who:"graves",note:"John McCrae wrote “In Flanders Fields” at the dressing station here in May 1915. One of the graves is Rifleman Valentine Strudwick, aged 15."}]},
- {id:"german",anchor:[51.072,2.64],view:[50.93,2.93,0.8],title:"The other side of the wire",
-  body:["Near Langemark on 22 April 1915 the German army released chlorine gas, the first large gas attack on the Western Front.","The German dead of the Salient lie a few fields from the men they fought, far more to the acre, most of them in shared graves."],
+   {name:"Artillery Wood Cemetery, Boezinge",lat:50.899,lon:2.872,n:1307,army:"cw",who:"graves",note:"Two poets were killed near here on the first day, 31 July 1917: the Welsh shepherd Hedd Wyn, who won the chair at that year's National Eisteddfod six weeks after his death, and the Irishman Francis Ledwidge."},
+   {name:"Essex Farm Cemetery",lat:50.871,lon:2.873,n:1204,army:"cw",who:"graves",note:"John McCrae, a Canadian army doctor, wrote “In Flanders Fields” at the dressing station here in May 1915, after burying a friend. One of the graves is Rifleman Valentine Strudwick, aged 15.",
+    quote:["We are the Dead. Short days ago\nWe lived, felt dawn, saw sunset glow,\nLoved and were loved, and now we lie\nIn Flanders fields.","John McCrae, 1915"]}]},
+ {id:"german",anchor:[51.078,2.665],view:[50.90,2.96,0.7],title:"The other side of the wire",years:[1914,1915,1916,1917,1918],snd:{g:.45,r:.3,m:.7},
+  body:["In the autumn of 1914 newly raised German reserve regiments, many of them students and schoolboys with a few weeks' training, attacked the British line near Langemark and were shot down in rows. The army communiqué claimed they had advanced singing the national anthem. Germany made a legend of it.","The German dead of the Salient lie a few fields from the men they fought, far more to the acre, most of them in shared graves. At Langemark, under oak trees, nearly 25,000 men lie in a single pit. At the entrance are the words of the soldier-poet Heinrich Lersch: “Deutschland muss leben, und wenn wir sterben müssen.” Germany must live, even if we must die."],
+  figs:["langemark","massgrave"],
+  video:{src:"newsreel",cap:"German newsreel film of the Western Front, 1914 to 1918: infantry marching up, men in a front-line trench, heavy guns firing, shells bursting. From a post-war German educational compilation, which does not record where each shot was taken. Silent. Internet Archive."},
   sites:[
    {name:"Langemark German war cemetery",lat:50.921,lon:2.917,n:44304,army:"de",who:"German soldiers",
     parts:[{n:19387,cap:"19,387 in graves under flat stones, several men to a stone"},{n:24917,cap:"24,917 in one mass grave, the Kameradengrab",dim:true}]},
    {name:"Menen German war cemetery",lat:50.801,lon:3.115,n:47864,army:"de",who:"German soldiers, the largest German war cemetery in Flanders"}]},
- {id:"depanne",anchor:[51.065,2.59],view:[51.08,2.64,0.36],title:"The last corner of Belgium",
-  body:["West of the Yser a strip of Belgium about 15 km deep stayed free. King Albert I lived at De Panne for the whole war, and the Océan hospital there treated the wounded from the Yser front.","The Belgian army lost around 40,000 dead in the war. You leave Belgium here."],
+ {id:"y1918",anchor:[51.072,2.64],view:[50.87,2.85,0.75],title:"1918: lost and retaken",years:[1918],snd:{g:.8,m:.5},lines:["f18"],
+  body:["On 9 April 1918 the German army attacked south of Ypres with gas and storm troops, aiming for the Channel ports: Dunkirk and Calais, the towns at the end of your road. In three days the British abandoned everything won at Passchendaele to shorten their line. Field Marshal Haig issued an order of the day: “With our backs to the wall and believing in the justice of our cause each one of us must fight on to the end.”","The line bent to the edge of Ypres and held. French divisions sent north to help were destroyed on Mount Kemmel on 25 April.","On 28 September 1918 Belgian, British and French armies under King Albert attacked out of the Salient. Belgian troops retook Passendale on the first day. Bruges was freed on 19 October, and the war ended three weeks later."],
+  sites:[
+   {name:"French ossuary, Mount Kemmel",lat:50.777,lon:2.812,n:5294,army:"fr",who:"French soldiers in a shared grave. Only 57 could be named"},
+   {name:"Houthulst Belgian military cemetery",lat:50.963,lon:2.940,n:1723,army:"be",who:"Belgian soldiers, most killed in the final offensive of September 1918"}]},
+ {id:"depanne",anchor:[51.065,2.59],view:[51.08,2.64,0.36],title:"The last corner of Belgium",years:[1914,1915,1916,1917,1918],snd:{s:.75,m:.85},
+  body:["West of the Yser a strip of Belgium about 15 km deep stayed free. King Albert I refused to follow his government into exile in France and lived at De Panne for the whole war. Queen Elisabeth worked as a nurse in the Océan hospital there, a requisitioned seaside hotel that treated the wounded from the Yser front.","The Belgian army lost around 40,000 dead in the war. Most of its soldiers had families on the other side of the line, in the occupied country, and no way of hearing from them for four years. You leave Belgium here."],
   sites:[
    {name:"De Panne Belgian military cemetery",lat:51.085,lon:2.590,n:3744,army:"be",who:"graves, most of them Belgian soldiers"},
    {name:"Coxyde Military Cemetery, Koksijde",lat:51.103,lon:2.655,n:1507,army:"cw",who:"British and Commonwealth graves from the coast sector"}]},
- {id:"dunkirk",anchor:[51.012,2.38],view:[51.05,2.66,0.9],title:"Dunkirk",
-  body:["Dunkirk was the port behind the front, and within reach of it. From 1917 a German naval gun at Koekelare, the Lange Max, shelled the town from 44 km away. Aircraft and warships bombed it through the war, and hundreds of its people were killed."],
+ {id:"dunkirk",anchor:[51.012,2.38],view:[51.05,2.66,0.9],title:"Dunkirk",years:[1915,1917],snd:{s:.5,g:.2,m:.8},
+  body:["Dunkirk was the port behind the front, and within reach of it. From 1917 a German naval gun at Koekelare, the Lange Max, shelled the town from 44 km away. Aircraft, airships and warships bombed it through the war, and hundreds of its people were killed.","Twenty-two years later a British army was back on these beaches, waiting for boats."],
+  figs:["dunkirk"],
   sites:[{name:"Dunkirk Town Cemetery",lat:51.030,lon:2.385,n:460,army:"cw",who:"British and Commonwealth graves from the First World War"}]},
- {id:"calais",anchor:[50.950,1.855],view:[50.96,1.92,0.4],title:"Calais",
-  body:["Calais was a supply base and a hospital town. Many of the wounded carried back from the Salient died here, a day's journey from the place they were hit.","So did men of the Chinese Labour Corps, recruited to dig, carry and clear for the British army. Some of them are buried at Les Baraques."],
+ {id:"calais",anchor:[50.950,1.855],view:[50.96,1.92,0.4],title:"Calais",years:[1917,1918],snd:{s:.85,m:.9},
+  body:["Calais was a supply base and a hospital town. Many of the wounded carried back from the Salient died here, a day's journey from the place they were hit.","So did men of the Chinese Labour Corps. Britain and France recruited about 140,000 labourers in northern China to dig trenches, unload ships and mend roads. After the armistice they stayed on to clear the battlefields of shells and bodies. About 2,000 of them died in France and Belgium. Some are buried at Les Baraques, under the same white stones as the soldiers."],
+  figs:["clc"],
   sites:[
    {name:"Les Baraques Military Cemetery, Sangatte",lat:50.955,lon:1.815,n:1303,army:"cw",who:"British and Commonwealth graves"},
    {name:"Calais Southern Cemetery",lat:50.942,lon:1.862,n:721,army:"cw",who:"British and Commonwealth graves from the First World War"}]},
- {id:"all",anchor:[50.950,1.855],view:[51.03,2.58,1.85],title:"600,000",final:true,body:[],sites:[]}
+ {id:"all",anchor:[50.950,1.855],view:[51.03,2.58,1.85],title:"600,000",years:[1914,1915,1916,1917,1918],snd:{m:.25,bell:1},final:true,body:[],sites:[]}
 ];
+var FRONT17=[[50.915,2.853],[50.935,2.90],[50.935,2.965],[50.912,3.025],[50.875,3.03],[50.845,3.012],[50.828,2.985],[50.81,2.95],[50.79,2.935],[50.765,2.925],[50.735,2.93]];
+var FRONT18=[[50.893,2.862],[50.872,2.905],[50.845,2.912],[50.822,2.892],[50.80,2.845],[50.775,2.78],[50.745,2.70],[50.70,2.63],[50.64,2.60]];
+var DIM={"langemark": [960, 720], "aerial": [735, 1100], "kollwitz": [960, 540], "stretcher": [1100, 892], "meninroad": [1100, 835], "chateauwood": [1100, 810], "clc": [1100, 807], "newsreel": [480, 292], "masks": [818, 1100], "wire": [1100, 729], "menin": [1100, 704], "gassed": [1100, 882], "massgrave": [960, 440], "dodengang": [960, 540], "dunkirk": [1100, 816], "tynecot": [960, 615]};
 
 /* ---------- route maths ---------- */
 var RP=ROUTE.map(function(p){return P(p[0],p[1]);});
@@ -239,6 +314,9 @@ el("polyline",{points:pts(BORDER_NL),fill:"none",stroke:"#6b7069","stroke-width"
 el("polyline",{points:pts(YSER),fill:"none",stroke:"#3f6f8f","stroke-width":1.5,"vector-effect":"non-scaling-stroke"});
 el("polyline",{points:pts(ROUTE),fill:"none",stroke:"#6f6c63","stroke-width":3,"stroke-linejoin":"round","stroke-linecap":"round","vector-effect":"non-scaling-stroke"});
 var driven=el("polyline",{points:"",fill:"none",stroke:"#ece6d8","stroke-width":3,"stroke-linejoin":"round","stroke-linecap":"round","vector-effect":"non-scaling-stroke"});
+var XL={fence:el("polyline",{points:pts(BORDER_NL),fill:"none",stroke:"#dba63f","stroke-width":2.5,"stroke-dasharray":"2 4","vector-effect":"non-scaling-stroke",display:"none"}),
+ f17:el("polyline",{points:pts(FRONT17),fill:"none",stroke:"#ff9d6b","stroke-width":2,"stroke-dasharray":"6 4","vector-effect":"non-scaling-stroke",display:"none"}),
+ f18:el("polyline",{points:pts(FRONT18),fill:"none",stroke:"#ff9d6b","stroke-width":2,"stroke-dasharray":"6 4","vector-effect":"non-scaling-stroke",display:"none"})};
 el("polyline",{points:pts(FRONT),fill:"none",stroke:"#e0492f","stroke-width":2.5,"stroke-linejoin":"round","vector-effect":"non-scaling-stroke"});
 
 var FX=[];
@@ -247,6 +325,8 @@ TOWNS.forEach(function(t){var g=fx(t[1],t[2]);el("circle",{r:1.8,fill:"#c9c4b6"}
 var borderLbl=fx(50.99,2.50);var bl=el("text",{class:"town",x:0,y:0,"text-anchor":"end",style:"font-size:9.5px;letter-spacing:.08em;fill:#8a877d"},borderLbl);bl.textContent="FRANCE";
 var borderLbl2=fx(50.99,2.66);var bl2=el("text",{class:"town",x:0,y:0,style:"font-size:9.5px;letter-spacing:.08em;fill:#8a877d"},borderLbl2);bl2.textContent="BELGIUM";
 
+var XLBL={fence:[51.325,3.40,"Electric fence","end"],f17:[50.958,2.93,"Line on 10 November 1917","start"],f18:[50.775,2.76,"Line at the end of April 1918","end"]};
+for(var xk in XLBL){var xg=fx(XLBL[xk][0],XLBL[xk][1]);xg.setAttribute("display","none");var xt=el("text",{class:"town",x:0,y:-6,"text-anchor":XLBL[xk][3],style:"font-size:10.5px;fill:"+(xk==="fence"?"#dba63f":"#ff9d6b")},xg);xt.textContent=XLBL[xk][2];XL[xk+"L"]=xg;}
 var all=[];STOPS.forEach(function(s){s.sites.forEach(function(t){t.stop=s;all.push(t);});});
 all.sort(function(a,b){return b.n-a.n;});
 all.forEach(function(t){var g=fx(t.lat,t.lon,"mk");g.setAttribute("data-army",t.army);g.setAttribute("tabindex","0");g.setAttribute("role","button");g.setAttribute("aria-label",t.name+", "+fmt(t.n));
@@ -274,27 +354,42 @@ function moveTo(tg,instant){cancelAnimationFrame(raf);if(instant||reduce){animat
 /* ---------- cards ---------- */
 var cards=document.getElementById("cards"),html="";
 function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function fig(k){var d=DIM[k],m=MEDIA[k];return '<figure><img loading="lazy" src="media/'+k+'.jpg" width="'+d[0]+'" height="'+d[1]+'" alt="'+esc(m[0]).replace(/"/g,"&quot;")+'"><figcaption>'+esc(m[0])+"<span>"+esc(m[1])+"</span></figcaption></figure>";}
+function quote(q){return "<blockquote>"+esc(q[0])+"<cite>"+esc(q[1])+"</cite></blockquote>";}
 STOPS.forEach(function(s,idx){
   var kick=idx===0?"Where you are now · Beernem":(s.final?"Calais · "+fmt(TOTAL)+" km driven":fmt(s.km)+" km from where you started");
   html+='<article class="card" id="c-'+s.id+'"><p class="kick">'+kick+'</p><h2>'+esc(s.title)+'</h2>';
-  s.body.forEach(function(b){html+="<p>"+esc(b)+"</p>";});
+  if(s.years&&!s.final){html+='<div class="years" aria-label="Years covered: '+s.years.join(", ")+'">';for(var y=1914;y<=1918;y++)html+='<i'+(s.years.indexOf(y)>=0?' class="y"':"")+"></i>";html+="<span>"+(s.years.length===5?"1914 to 1918":s.years.join(", "))+"</span></div>";}
+  var figs=(s.figs||[]).filter(function(f){return DIM[f];}),fi=0;
+  s.body.forEach(function(b,bi){html+="<p>"+esc(b)+"</p>";if(bi===0&&figs[0])html+=fig(figs[fi++]);});
+  if(s.quote)html+=quote(s.quote);
+  if(s.facts){html+='<ul class="facts">';s.facts.forEach(function(f){html+="<li><b>"+esc(f[0])+"</b><span>"+esc(f[1])+"</span></li>";});html+="</ul>";}
+  while(fi<figs.length){html+=fig(figs[fi++]);if(fi===2&&s.quote2)html+=quote(s.quote2);}
+  if(s.video&&DIM[s.video.src])html+='<figure><video controls playsinline muted loop preload="none" poster="media/'+s.video.src+'.jpg" width="480" height="292"><source src="media/'+s.video.src+'.mp4" type="video/mp4"></video><figcaption>'+esc(s.video.cap)+"</figcaption></figure>";
+  if(s.audio)html+='<div class="listen"><h3>'+esc(s.audio.title)+'</h3><audio controls preload="none" src="media/'+s.audio.src+'.mp3"></audio><p>'+esc(s.audio.cap)+"</p></div>";
   s.sites.forEach(function(t){
     var where=t.off<1.5?"Beside your road":fmt(t.off)+" km to your "+t.side;
     html+='<section class="site" data-army="'+t.army+'"><span class="num">'+(t.approx||fmt(t.n))+'</span><h3>'+esc(t.name)+'</h3><p class="meta">'+where+" · "+esc(t.who)+"</p>";
     if(t.note)html+='<p class="note">'+esc(t.note)+"</p>";
+    if(t.quote)html+=quote(t.quote);
+    if(t.fig&&DIM[t.fig])html+=fig(t.fig);
     (t.parts||[{n:t.n}]).forEach(function(p){if(p.cap)html+='<p class="cap">'+esc(p.cap)+"</p>";html+='<div class="field'+(p.dim?" dim":"")+'" data-n="'+p.n+'"><i></i></div>';});
     html+="</section>";});
   if(s.final){
     var perM=600000/(TOTAL*1000),perS=perM*(120000/3600),line=600000*0.5/1000;
-    html+='<p>That is roughly how many people died on Belgian soil between 1914 and 1918: soldiers of more than fifty present-day countries, and civilians. The dots you have scrolled past on this page add up to '+fmt(running)+'. They are well under half.</p>'+
+    html+='<p>That is roughly how many people died on Belgian soil between 1914 and 1918: soldiers from more than fifty present-day countries, and civilians. The dots you have scrolled past on this page add up to '+fmt(running)+'. They are well under half.</p>'+
     '<div class="sums">'+
     '<div class="sum"><span class="num">'+perM.toFixed(1)+' per metre</span><p>Spread the 600,000 evenly along the '+fmt(TOTAL)+' km you have just driven and that is the number lying beside every metre of road. At 120 km/h you would pass about '+fmt(perS/10)*10+' of them every second, for the whole journey.</p></div>'+
     '<div class="sum"><span class="num">'+fmt(line)+' km</span><p>Stand them shoulder to shoulder on the verge and the line is '+(line/TOTAL).toFixed(1)+' times as long as your drive.</p></div>'+
     '<div class="sum"><span class="num">'+fmt(600000/1440)+' days</span><p>A minute of silence for each of them would last until February 2028.</p></div>'+
     '</div>'+
+    '<p>It is not over. Farmers in Flanders still plough up more than 150 tonnes of unexploded shells every year, gas shells among them, and leave them at the roadside for the army to collect. Every year the remains of soldiers are found, and buried with the others.</p>'+
+    '<p>And Flanders was one corner of it. The whole war killed between nine and ten million soldiers and millions of civilians: this page, sixteen times over.</p>'+
+    quote(["War is organised murder, and nothing else.","Harry Patch, who fought at Passchendaele in 1917 and died in 2009, the last survivor of the trenches"])+
+    quote(["They shall grow not old, as we that are left grow old:\nAge shall not weary them, nor the years condemn.\nAt the going down of the sun and in the morning\nWe will remember them.","Laurence Binyon, “For the Fallen”, 1914. Spoken each evening at the Menin Gate"])+
     '<button class="more" id="more" type="button" aria-expanded="false">Show all 600,000</button>'+
     '<section data-army="all" id="allwrap" hidden><p class="cap">One dot for each of them. Scroll to the end.</p><div class="field" id="allfield" data-n="600000"><i></i></div></section>'+
-    '<p class="src">The map is a schematic drawn from coordinates, and the front line shown is the approximate position held from 1915 to 1917. Burial and memorial figures are those published by the Commonwealth War Graves Commission, the Volksbund Deutsche Kriegsgräberfürsorge and the Belgian War Graves service, some of them rounded. The figure of 600,000 is the In Flanders Fields Museum estimate behind its Names List. Battle casualty totals are estimates and historians disagree about them.</p>';
+    '<p class="src">The map is a schematic drawn from coordinates, and the front line shown is the approximate position held from 1915 to 1917. Burial and memorial figures are those published by the Commonwealth War Graves Commission, the Volksbund Deutsche Kriegsgräberfürsorge and the Belgian War Graves service, some of them rounded. The figure of 600,000 is the In Flanders Fields Museum estimate behind its Names List. Battle casualty totals are estimates and historians disagree about them. The two later front lines are approximate. Photographs and film are from Wikimedia Commons and the Internet Archive, credited beside each one. The background sound is synthesised in your browser; the two recordings are period discs.</p>';
   }
   html+="</article>";});
 cards.innerHTML=html;
@@ -304,23 +399,76 @@ function layoutFields(){var pitch=parseFloat(getComputedStyle(document.documentE
   document.querySelectorAll(".field").forEach(function(f){var w=f.parentElement.clientWidth;if(!w)return;var n=+f.dataset.n,cols=Math.max(10,Math.floor(w/pitch)),rows=Math.ceil(n/cols),rem=n%cols;
     f.style.width=cols*pitch+"px";f.style.height=rows*pitch+"px";f._cols=cols;f._pitch=pitch;f.firstChild.style.width=(rem?(cols-rem)*pitch:0)+"px";});}
 
+
+/* ---------- sound: a synthesised score and battlefield ambience, mixed per stop ---------- */
+var SND=window.SND=(function(){
+  var ctx=null,on=false,master,music,amb,layers={},cur={},gunT=0,chordT=0,bellT=0,chordI=0,ducked=false,lastClick=0;
+  var CH=[[73.42,146.83,174.61,220.00],[58.27,116.54,146.83,174.61],[49.00,98.00,116.54,146.83],[55.00,110.00,130.81,164.81]];
+  var MEL=[293.66,349.23,440.00,392.00,329.63,587.33,523.25];
+  function noiseBuf(sec){var b=ctx.createBuffer(1,ctx.sampleRate*sec,ctx.sampleRate),d=b.getChannelData(0),l=0;for(var i=0;i<d.length;i++){var w=Math.random()*2-1;l=(l+0.04*w)/1.04;d[i]=w*0.4+l*6;}return b;}
+  function loop(buf,filterType,freq,q){var s=ctx.createBufferSource();s.buffer=buf;s.loop=true;var f=ctx.createBiquadFilter();f.type=filterType;f.frequency.value=freq;f.Q.value=q||0.7;var g=ctx.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(amb);s.start();return {g:g,f:f};}
+  function lfo(param,rate,depth,base){var o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=rate;g.gain.value=depth;o.connect(g);g.connect(param);param.value=base;o.start();}
+  function init(){
+    var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;ctx=new AC();
+    master=ctx.createGain();master.gain.value=0;var comp=ctx.createDynamicsCompressor();master.connect(comp);comp.connect(ctx.destination);
+    music=ctx.createGain();music.gain.value=0;amb=ctx.createGain();amb.gain.value=1;amb.connect(master);
+    var rev=ctx.createConvolver(),len=ctx.sampleRate*4,ir=ctx.createBuffer(2,len,ctx.sampleRate);
+    for(var c=0;c<2;c++){var d=ir.getChannelData(c);for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6);}
+    rev.buffer=ir;var wet=ctx.createGain();wet.gain.value=0.7;music.connect(master);music.connect(rev);rev.connect(wet);wet.connect(master);SND._rev=rev;
+    var nb=noiseBuf(6);SND._nb=nb;
+    layers.r=loop(nb,"highpass",1800,0.5);
+    layers.w=loop(nb,"bandpass",380,0.9);var wm=ctx.createGain();layers.w.g.disconnect();layers.w.g.connect(wm);wm.connect(amb);lfo(wm.gain,0.07,0.45,0.55);lfo(layers.w.f.frequency,0.05,160,380);
+    layers.s=loop(nb,"lowpass",520,0.5);var sm=ctx.createGain();layers.s.g.disconnect();layers.s.g.connect(sm);sm.connect(amb);lfo(sm.gain,0.11,0.5,0.5);
+    return true;}
+  function tone(freq,type,t,a,h,r,g,dest,det){var o=ctx.createOscillator(),e=ctx.createGain();o.type=type;o.frequency.value=freq;if(det)o.detune.value=det;e.gain.setValueAtTime(0.0001,t);e.gain.linearRampToValueAtTime(g,t+a);e.gain.setValueAtTime(g,t+a+h);e.gain.exponentialRampToValueAtTime(0.0001,t+a+h+r);o.connect(e);e.connect(dest);o.start(t);o.stop(t+a+h+r+0.1);}
+  function chord(){if(!on)return;var t=ctx.currentTime+0.1,c=CH[chordI++%CH.length];
+    var lp=ctx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=700;lp.connect(music);
+    c.forEach(function(f,i){tone(f,i?"triangle":"sine",t,5,6,7,i?0.05:0.11,lp,-5);tone(f,"sine",t,5,6,7,i?0.04:0.06,lp,6);});
+    if(Math.random()<0.7){var n=MEL[Math.floor(Math.random()*MEL.length)],mt=t+3+Math.random()*6;tone(n,"sine",mt,0.6,2.2,4,0.035,music);tone(n*2,"sine",mt,0.6,1,3,0.006,music);}}
+  function boom(level){var t=ctx.currentTime+0.02,s=ctx.createBufferSource();s.buffer=SND._nb;s.playbackRate.value=0.5+Math.random()*0.5;
+    var f=ctx.createBiquadFilter();f.type="lowpass";f.frequency.value=70+Math.random()*150;var e=ctx.createGain(),dur=1.2+Math.random()*2.2,g=(0.25+Math.random()*0.6)*level;
+    e.gain.setValueAtTime(0.0001,t);e.gain.exponentialRampToValueAtTime(g,t+0.03);e.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    var p=ctx.createStereoPanner?ctx.createStereoPanner():null;s.connect(f);f.connect(e);if(p){p.pan.value=Math.random()*1.6-0.8;e.connect(p);p.connect(amb);p.connect(SND._rev);}else e.connect(amb);
+    s.start(t,Math.random()*3,dur+0.2);}
+  function bell(g){var t=ctx.currentTime+0.02;[[0.5,1,9],[1,0.6,7],[1.19,0.35,5],[1.5,0.25,4],[2,0.3,3.5],[2.51,0.15,2.5],[2.66,0.1,2]].forEach(function(p){tone(196*p[0],"sine",t,0.008,0.01,p[2],0.09*p[1]*(g||1),music);});}
+  function tick(){if(!on||!ctx)return;var now=Date.now();
+    if(now>chordT){chordT=now+15000;chord();}
+    var gl=cur.g||0;if(gl>0&&now>gunT){var n=gl>0.7&&Math.random()<0.4?3+Math.floor(Math.random()*4):1;for(var i=0;i<n;i++)setTimeout(function(){if(on)boom(gl);},i*(120+Math.random()*260));gunT=now+(900+Math.random()*7000)/(0.35+gl);}
+    if(cur.bell&&now>bellT){bellT=now+11000;bell(0.8);}}
+  function apply(){if(!ctx)return;var t=ctx.currentTime,d=ducked?0.12:1;
+    layers.r.g.gain.setTargetAtTime((cur.r||0)*0.05,t,1.5);layers.w.g.gain.setTargetAtTime((cur.w||0)*0.22,t,1.5);layers.s.g.gain.setTargetAtTime((cur.s||0)*0.3,t,1.5);
+    music.gain.setTargetAtTime((cur.m==null?0.7:cur.m)*0.9,t,1.5);master.gain.setTargetAtTime(on?d:0,t,0.4);}
+  var btn=document.getElementById("sbtn");
+  btn.addEventListener("click",function(){
+    if(!ctx&&!init()){btn.textContent="Sound unavailable";btn.disabled=true;return;}
+    on=!on;if(on&&ctx.state==="suspended")ctx.resume();btn.setAttribute("aria-pressed",on);btn.textContent=on?"Sound on":"Sound off";apply();if(on){chordT=0;tick();bell(0.6);}});
+  setInterval(tick,400);
+  document.addEventListener("play",function(e){if(e.target.tagName==="AUDIO"){ducked=true;apply();document.querySelectorAll("audio").forEach(function(a){if(a!==e.target)a.pause();});}},true);
+  ["pause","ended"].forEach(function(ev){document.addEventListener(ev,function(e){if(e.target.tagName==="AUDIO"){ducked=false;apply();}},true);});
+  document.addEventListener("visibilitychange",function(){if(ctx&&on){if(document.hidden)ctx.suspend();else ctx.resume();}});
+  return {scene:function(s,i){var changed=cur!==s.snd;cur=s.snd||{};apply();if(on&&changed&&i>0)bell(0.5);},
+    click:function(){if(!on||!ctx)return;var now=performance.now();if(now-lastClick<45)return;lastClick=now;var t=ctx.currentTime;tone(1400+Math.random()*500,"square",t,0.001,0.004,0.03,0.02,master);}};
+})();
+
 /* ---------- scroll ---------- */
 var cardEls=STOPS.map(function(s){return document.getElementById("c-"+s.id);}),active=-1,whole=false,wide=false;
 var tkm=document.getElementById("tkm"),tsum=document.getElementById("tsum"),allfield=null,allwrap=null;
 function setActive(i){if(i===active)return;active=i;var s=STOPS[i];
   cardEls.forEach(function(c,j){c.classList.toggle("on",j===i);});
   all.forEach(function(t){t.g.classList.toggle("on",t.stop===s);});
+  for(var k in XL){var base=k.replace(/L$/,"");XL[k].setAttribute("display",(s.lines||[]).indexOf(base)>=0?"inline":"none");}
+  if(window.SND)SND.scene(s,i);
   moveTo(target(s,whole));
   if(!follow)tkm.textContent=fmt(s.km)+" of "+fmt(TOTAL)+" km";}
 function onScroll(){var line=(wide?0:mapEl.parentElement.getBoundingClientRect().bottom)+ (window.innerHeight*(wide?.35:.12));
   var idx=0;for(var i=0;i<cardEls.length;i++){if(cardEls[i].getBoundingClientRect().top<line)idx=i;}
   if(follow)idx=Math.max(0,active);else setActive(idx);
   var label="Dead behind you",val=idx>0?STOPS[idx-1].sum:0;
-  if(allwrap&&!allwrap.hidden){var r=allfield.getBoundingClientRect();if(r.top<line){val=Math.min(600000,Math.max(0,Math.floor((line-r.top)/allfield._pitch)*allfield._cols));label="Scrolled past";}
+  if(allwrap&&!allwrap.hidden){var r=allfield.getBoundingClientRect();if(r.top<line){val=Math.min(600000,Math.max(0,Math.floor((line-r.top)/allfield._pitch)*allfield._cols));label="Scrolled past";if(val!==lastVal&&val<600000)SND.click();lastVal=val;}
     else {val=running;}}
   else if(STOPS[idx].final)val=running;
   tsum.innerHTML='<span class="k">'+label+'</span> <b>'+fmt(val)+"</b>";}
-var ticking=false;
+var ticking=false,lastVal=0;
 window.addEventListener("scroll",function(){if(!ticking){ticking=true;requestAnimationFrame(function(){ticking=false;onScroll();});}},{passive:true});
 function size(){W=mapEl.clientWidth||360;H=mapEl.clientHeight||260;wide=window.matchMedia("(min-width:900px)").matches;
   if(!wide)document.documentElement.style.setProperty("--mapH",document.getElementById("mapwrap").offsetHeight+"px");else document.documentElement.style.removeProperty("--mapH");
@@ -330,12 +478,13 @@ document.getElementById("whole").addEventListener("click",function(){whole=!whol
 document.getElementById("more").addEventListener("click",function(){allwrap=document.getElementById("allwrap");allfield=document.getElementById("allfield");allwrap.hidden=false;this.hidden=true;this.setAttribute("aria-expanded","true");layoutFields();onScroll();});
 
 /* ---------- follow along: GPS where the viewer allows it, otherwise the clock ---------- */
+var lastTouch=0;["touchstart","wheel","keydown"].forEach(function(ev){window.addEventListener(ev,function(){lastTouch=Date.now();},{passive:true});});
 var PLACES=[["Beernem",51.135,3.335],["Bruges (Loppem)",51.160,3.20],["Jabbeke",51.183,3.085],["Gistel",51.160,2.96],["Nieuwpoort",51.127,2.79],["Veurne",51.072,2.64],["the French border",51.055,2.545],["Dunkirk",51.012,2.38],["Gravelines",50.975,2.17],["Marck",50.945,1.93]];
 var $=function(id){return document.getElementById(id);},timer=0,watch=null,KEY="ww1-road-follow";
 PLACES.forEach(function(p){var o=document.createElement("option");o.value=nearest(p[1],p[2]).km.toFixed(1);o.textContent=p[0];$("fplace").appendChild(o);});
 function stopFor(km){var idx=0;for(var i=0;i<STOPS.length;i++){if(!STOPS[i].final&&STOPS[i].km-3<=km)idx=i;}if(km>=TOTAL-0.3)idx=STOPS.length-1;return idx;}
 function followTick(km,xy){follow.km=Math.max(0,Math.min(TOTAL,km));follow.xy=xy||null;var idx=stopFor(follow.km);
-  if(idx!==active){setActive(idx);cardEls[idx].scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});}
+  if(idx!==active){setActive(idx);if(Date.now()-lastTouch>40000)cardEls[idx].scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});}
   else if(animating){to.km=follow.km;}else{cur.km=follow.km;draw();}
   tkm.textContent=fmt(TOTAL-follow.km)+" km to Calais";onScroll();}
 function ui(){$("fbtn").hidden=!!follow||!$("fsetup").hidden;$("frun").hidden=!follow;if(follow){$("fsetup").hidden=true;var g=follow.mode==="gps";$("fminus").hidden=$("fplus").hidden=g;$("fstat").textContent=g?"Following your GPS position":"Estimated from the clock at "+follow.speed+" km/h";}size();}
